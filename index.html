@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TRX Aha-Loop Prototype</title>
+<meta name="robots" content="noindex, nofollow" />
+<script type="importmap">
+{
+  "imports": {
+    "react": "https://esm.sh/react@18.3.1",
+    "react-dom/client": "https://esm.sh/react-dom@18.3.1/client",
+    "lucide-react": "https://esm.sh/lucide-react@0.383.0?external=react"
+  }
+}
+</script>
+<script src="https://unpkg.com/@babel/standalone@7/babel.min.js"></script>
+<style>
+  html, body { margin: 0; padding: 0; background: #E9E7DE; font-family: -apple-system, sans-serif; }
+  #root { min-height: 100vh; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel" data-presets="react" data-type="module">
+import React, { useState, useEffect } from "react";
+import { createRoot } from "react-dom/client";
+import { ChevronLeft, ChevronRight, Play, Check, X, Flame, Home, Compass, Radio, TrendingUp, Dumbbell, Target, Award, Video, Mail, Bell, Footprints, AlertTriangle } from "lucide-react";
+
+
+const ACCENT = "#FBE709";
+const PUNCH = "#FBE709";
+const INK = "#0C0C0D";
+const BG = "#FCFBF8";
+const CARD = "#FFFFFF";
+const MUTED = "#6B6A66";
+const BORDER = "#E4E1D8";
+const ERROR = "#D42020";
+
+const display = { fontFamily: "'Bebas Neue', Impact, sans-serif", letterSpacing: "0.03em", lineHeight: 1 };
+
+const STEPS = ["level", "frequency", "goal", "equipment"];
+
+function useFonts() {
+  useEffect(() => {
+    if (document.getElementById("trx-fonts")) return;
+    const link = document.createElement("link");
+    link.id = "trx-fonts";
+    link.rel = "stylesheet";
+    link.href = "https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Poppins:wght@500;600&family=Inter:wght@400;500;600;700&display=swap";
+    document.head.appendChild(link);
+    const style = document.createElement("style");
+    style.textContent = `
+      @keyframes trxIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+      @keyframes trxPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(251,231,9,0.5); } 50% { box-shadow: 0 0 0 6px rgba(251,231,9,0); } }
+      @keyframes trxFlicker { 0%,100% { opacity: 1; transform: scale(1) rotate(0deg); } 50% { opacity: 0.85; transform: scale(1.08) rotate(-4deg); } }
+      .trx-screen { animation: trxIn 0.28s ease both; }
+      .trx-cta { animation: trxPulse 2.2s ease-in-out infinite; }
+      .trx-flame { animation: trxFlicker 1.1s ease-in-out infinite; transform-origin: center bottom; }
+      .trx-opt { transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease; }
+      .trx-opt:active { transform: scale(0.98); }
+    `;
+    document.head.appendChild(style);
+  }, []);
+}
+
+function StatusBar() {
+  return (
+    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 24px 4px", flexShrink: 0 }}>
+      <span style={{ fontSize: 14, fontWeight: 700, color: INK, fontFamily: "'Poppins', sans-serif" }}>9:41</span>
+      <div style={{ display: "flex", alignItems: "flex-end", gap: 6 }}>
+        <div style={{ display: "flex", alignItems: "flex-end", gap: 2 }}>
+          <div style={{ width: 3, height: 4, background: INK, borderRadius: 1 }} />
+          <div style={{ width: 3, height: 6, background: INK, borderRadius: 1 }} />
+          <div style={{ width: 3, height: 8, background: INK, borderRadius: 1 }} />
+          <div style={{ width: 3, height: 10, background: INK, borderRadius: 1 }} />
+        </div>
+        <div style={{ position: "relative", width: 15, height: 10 }}>
+          <div style={{ position: "absolute", bottom: 0, left: "50%", transform: "translateX(-50%)", width: 3, height: 3, borderRadius: "50%", background: INK }} />
+          <div style={{ position: "absolute", bottom: 2, left: "50%", transform: "translateX(-50%)", width: 8, height: 5, borderTop: `2px solid ${INK}`, borderLeft: "2px solid transparent", borderRight: "2px solid transparent", borderRadius: "50%", boxSizing: "border-box" }} />
+          <div style={{ position: "absolute", bottom: 4, left: "50%", transform: "translateX(-50%)", width: 14, height: 8, borderTop: `2px solid ${INK}`, borderLeft: "2px solid transparent", borderRight: "2px solid transparent", borderRadius: "50%", boxSizing: "border-box" }} />
+        </div>
+        <div style={{ display: "flex", alignItems: "center", gap: 1.5 }}>
+          <div style={{ width: 21, height: 10, border: `1.5px solid ${INK}`, borderRadius: 3, boxSizing: "border-box", padding: 1.5, display: "flex" }}>
+            <div style={{ width: "78%", height: "100%", background: INK, borderRadius: 1 }} />
+          </div>
+          <div style={{ width: 1.5, height: 4, background: INK, borderRadius: "0 2px 2px 0" }} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ScreenShell({ children, footer, footerPad, noDivider }) {
+  return (
+    <div style={{ height: "100%", display: "flex", flexDirection: "column" }}>
+      <div style={{ flex: 1, overflowY: "auto", minHeight: 0 }}>{children}</div>
+      {footer && (
+        <div style={{ flexShrink: 0, background: BG, borderTop: noDivider ? "none" : `1px solid ${BORDER}`, padding: footerPad || "14px 20px 20px" }}>
+          {footer}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Dots({ step }) {
+  return (
+    <div style={{ display: "flex", gap: 8, alignItems: "center", padding: "18px 20px 6px" }}>
+      {STEPS.map((s, i) => (
+        <div key={s} style={{ flex: 1, height: 5, borderRadius: 3, background: i <= step ? ACCENT : BORDER, transition: "background .2s" }} />
+      ))}
+    </div>
+  );
+}
+
+function OptionButton({ label, sub, selected, onClick }) {
+  return (
+    <button
+      onClick={onClick}
+      className="trx-opt"
+      style={{
+        width: "100%", textAlign: "left", padding: "16px 18px", marginBottom: 10,
+        borderRadius: 14, border: `1px solid ${selected ? INK : BORDER}`,
+        background: selected ? INK : CARD, color: selected ? "#FFFFFF" : INK,
+        boxShadow: selected ? "0 4px 14px rgba(0,0,0,0.18)" : "0 1px 3px rgba(12,12,13,0.04)",
+        display: "flex", justifyContent: "space-between", alignItems: "center", cursor: "pointer",
+      }}
+    >
+      <div>
+        <div style={{ fontFamily: "'Poppins', sans-serif", fontWeight: 600, fontSize: 14, letterSpacing: "-0.01em", color: selected ? "#FFFFFF" : INK }}>{label}</div>
+        {sub && <div style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.07em", color: selected ? "#CFCFCF" : MUTED, marginTop: 5 }}>{sub}</div>}
+      </div>
+      {selected && <div style={{ width: 22, height: 22, borderRadius: "50%", background: ACCENT, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><Check size={13} color={INK} /></div>}
+    </button>
+  );
+}
+
+function PrimaryButton({ children, onClick, disabled, style, pulse }) {
+  return (
+    <button
+      onClick={onClick}
+      disabled={disabled}
+      className={pulse && !disabled ? "trx-cta" : ""}
+      style={{
+        width: "100%", padding: "17px 0", border: "none", borderRadius: 999,
+        cursor: disabled ? "not-allowed" : "pointer",
+        background: disabled ? BORDER : ACCENT, color: disabled ? "#9A9990" : INK,
+        boxShadow: disabled ? "none" : "0 4px 14px rgba(251,231,9,0.35)",
+        fontWeight: 700, fontSize: 16, textTransform: "uppercase", letterSpacing: "0.04em",
+        ...style,
+      }}
+    >
+      {children}
+    </button>
+  );
+}
+
+function GhostButton({ children, onClick, style }) {
+  return (
+    <button
+      onClick={onClick}
+      style={{
+        width: "100%", padding: "14px 0", borderRadius: 999, border: `2px solid ${INK}`,
+        background: "transparent", color: INK, fontWeight: 700, fontSize: 13, textTransform: "uppercase",
+        letterSpacing: "0.03em", cursor: "pointer", ...style,
+      }}
+    >
+      {children}
+    </button>
+  );
+}
+
+function TextField({ label, type = "text", value, onChange, placeholder, error }) {
+  return (
+    <div style={{ marginBottom: 16 }}>
+      {label && <div style={{ fontSize: 11, fontWeight: 700, color: MUTED, marginBottom: 6, textTransform: "uppercase", letterSpacing: "0.06em" }}>{label}</div>}
+      <input
+        type={type}
+        value={value}
+        onChange={onChange}
+        placeholder={placeholder}
+        style={{
+          width: "100%", padding: "14px 16px", borderRadius: 14, boxSizing: "border-box",
+          border: `1px solid ${error ? ERROR : BORDER}`, fontSize: 15, fontFamily: "'Poppins', sans-serif",
+          background: CARD, color: INK,
+        }}
+      />
+      {error && <div style={{ fontSize: 12, color: ERROR, marginTop: 5, fontWeight: 500 }}>{error}</div>}
+    </div>
+  );
+}
+
+function Select({ label, value, onChange, options }) {
+  return (
+    <div style={{ marginBottom: 16 }}>
+      {label && <div style={{ fontSize: 11, fontWeight: 700, color: MUTED, marginBottom: 6, textTransform: "uppercase", letterSpacing: "0.06em" }}>{label}</div>}
+      <select
+        value={value}
+        onChange={onChange}
+        style={{
+          width: "100%", padding: "14px 16px", borderRadius: 14, boxSizing: "border-box",
+          border: `1px solid ${BORDER}`, fontSize: 15, fontFamily: "'Poppins', sans-serif",
+          background: CARD, color: value ? INK : MUTED,
+        }}
+      >
+        <option value="">Select</option>
+        {options.map((o) => <option key={o} value={o}>{o}</option>)}
+      </select>
+    </div>
+  );
+}
+
+function SocialButton({ icon, label, onClick, filled }) {
+  return (
+    <button
+      onClick={onClick}
+      style={{
+        width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 10,
+        padding: "15px 0", marginBottom: 12, borderRadius: 999, border: `2px solid ${INK}`,
+        background: filled ? INK : "transparent", color: filled ? "#FFFFFF" : INK,
+        fontWeight: 600, fontSize: 15, cursor: "pointer",
+      }}
+    >
+      {icon}{label}
+    </button>
+  );
+}
+
+function VidBlock({ h = 90, label, tall, img }) {
+  return (
+    <div style={{
+      height: h, borderRadius: 6,
+      background: img ? "#000" : "radial-gradient(120% 140% at 75% 15%, #35353a 0%, #1c1c1f 42%, #0c0c0d 100%)",
+      display: "flex", alignItems: "flex-end", padding: 10, position: "relative", overflow: "hidden",
+      boxShadow: "0 3px 10px rgba(0,0,0,0.18)",
+    }}>
+      {img && <img src={img} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />}
+      {!img && (
+        <div style={{ position: "absolute", left: "50%", bottom: -8, transform: "translateX(-50%)", opacity: 0.16 }}>
+          <div style={{ width: h * 0.28, height: h * 0.28, borderRadius: "50%", background: "#fff", margin: "0 auto 4px" }} />
+          <div style={{ width: h * 0.5, height: h * 0.62, borderRadius: "40% 40% 10% 10%", background: "#fff" }} />
+        </div>
+      )}
+      <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to top, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0) 55%)" }} />
+      <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 3, background: ACCENT }} />
+      <div style={{ position: "absolute", top: 10, right: 10, width: 26, height: 26, borderRadius: "50%", background: ACCENT, display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 2px 6px rgba(0,0,0,0.3)" }}>
+        <Play size={12} color={INK} fill={INK} />
+      </div>
+      {label && <div style={{ position: "relative", fontSize: tall ? 15 : 11, fontWeight: 700, color: "#fff" }}>{label}</div>}
+    </div>
+  );
+}
+
+function TopBar({ onBack, onSkip, title }) {
+  return (
+    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "14px 18px 4px" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+        {onBack ? (
+          <button onClick={onBack} style={{ background: INK, border: "none", cursor: "pointer", padding: 6, borderRadius: "50%", display: "flex" }}>
+            <ChevronLeft size={16} color="#fff" />
+          </button>
+        ) : <div style={{ width: 28 }} />}
+        {title && <div style={{ fontSize: 13, color: MUTED, fontWeight: 500 }}>{title}</div>}
+      </div>
+      {onSkip && (
+        <button onClick={onSkip} aria-label="Skip survey" style={{ background: "transparent", border: `2px solid ${BORDER}`, cursor: "pointer", width: 28, height: 28, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <X size={14} color={MUTED} />
+        </button>
+      )}
+    </div>
+  );
+}
+
+const GOAL_LABEL = { strength: "Build strength", weight: "Lose weight", move: "Move better", perf: "Improve performance" };
+
+export default function App() {
+  useFonts();
+  const [screen, setScreen] = useState("valueProp");
+  const [answers, setAnswers] = useState({ level: null, frequency: null, goal: null, equipment: null });
+  const [flagSeen, setFlagSeen] = useState(false);
+  const [slide, setSlide] = useState(0);
+  const [slideDir, setSlideDir] = useState(1);
+  const [entering, setEntering] = useState(false);
+  const [autoPlay, setAutoPlay] = useState(true);
+  const swipeStartX = React.useRef(null);
+  const [account, setAccount] = useState({ email: "", password: "", firstName: "", lastName: "", birthday: "", gender: "" });
+  const [errors, setErrors] = useState({});
+  const [showSkipConfirm, setShowSkipConfirm] = useState(false);
+  const [signupMethod, setSignupMethod] = useState(null);
+
+  const set = (k, v) => setAnswers((a) => ({ ...a, [k]: v }));
+  const SLIDES_LEN = 4;
+
+  const transitionToSlide = (i, dir, manual) => {
+    if (manual) setAutoPlay(false);
+    setSlideDir(dir);
+    setSlide(i);
+    setEntering(true);
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => setEntering(false));
+    });
+  };
+  const goToSlide = (i, manual) => transitionToSlide(i, i > slide ? 1 : -1, manual);
+  const nextSlide = (manual) => transitionToSlide((slide + 1) % SLIDES_LEN, 1, manual);
+  const prevSlide = (manual) => transitionToSlide((slide + SLIDES_LEN - 1) % SLIDES_LEN, -1, manual);
+
+  const handleSwipeStart = (e) => { swipeStartX.current = e.touches ? e.touches[0].clientX : e.clientX; };
+  const handleSwipeEnd = (e) => {
+    if (swipeStartX.current == null) return;
+    const endX = e.changedTouches ? e.changedTouches[0].clientX : e.clientX;
+    const delta = endX - swipeStartX.current;
+    swipeStartX.current = null;
+    if (Math.abs(delta) < 40) return;
+    if (delta < 0) nextSlide(true); else prevSlide(true);
+  };
+
+  useEffect(() => {
+    if (screen !== "valueProp" || !autoPlay) return;
+    const id = setInterval(() => {
+      transitionToSlide((slide + 1) % SLIDES_LEN, 1, false);
+    }, 2500);
+    return () => clearInterval(id);
+  }, [screen, autoPlay, slide]);
+  const setField = (k, v) => setAccount((a) => ({ ...a, [k]: v }));
+  const goal = GOAL_LABEL[answers.goal] || "your goal";
+
+  const SLIDES = [
+    { icon: Target, title: "YOUR SMART PROGRAM", sub: "A plan built around what you want to achieve.", badge: "Personalized to you" },
+    { icon: Award, title: "Expert coaching", sub: "Learn from elite and top-rated trainers.", badge: "Certified TRX coaches" },
+    { icon: Video, title: "2,000+ Workouts", sub: "On-demand workouts for every level.", badge: "New content weekly" },
+    { icon: Radio, title: "Live workouts", sub: "Train together, whenever you show up.", badge: "Daily live classes" },
+  ];
+
+  const validateEmailStep = () => {
+    const e = {};
+    if (!account.email.includes("@")) e.email = "Enter a valid email address";
+    if (account.password.length < 1) e.password = "Enter a password";
+    setErrors(e);
+    if (Object.keys(e).length === 0) setScreen("emailStep2");
+  };
+
+  const validateNameStep = () => {
+    const e = {};
+    if (!account.firstName.trim()) e.firstName = "Enter your first name";
+    if (!account.lastName.trim()) e.lastName = "Enter your last name";
+    setErrors(e);
+    if (Object.keys(e).length === 0) { setSignupMethod("email"); setScreen("notifications"); }
+  };
+
+  const stepHeader = (n) => (
+    <div style={{ fontSize: 11, fontWeight: 700, color: INK, textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 4 }}>Step {n} of 4</div>
+  );
+
+  const screens = {
+    valueProp: (
+      <ScreenShell noDivider footer={
+        <>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 18, marginBottom: 16 }}>
+            <button aria-label="Previous" onClick={() => prevSlide(true)} style={{ background: "none", border: `2px solid ${BORDER}`, borderRadius: "50%", width: 32, height: 32, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}>
+              <ChevronLeft size={16} color={INK} />
+            </button>
+            <div style={{ display: "flex", gap: 7 }}>
+              {SLIDES.map((_, i) => (
+                <button key={i} aria-label={`Go to slide ${i + 1}`} onClick={() => goToSlide(i, true)} style={{ width: i === slide ? 22 : 8, height: 8, borderRadius: 4, background: i === slide ? ACCENT : BORDER, border: "none", cursor: "pointer", transition: "all .2s" }} />
+              ))}
+            </div>
+            <button aria-label="Next" onClick={() => nextSlide(true)} style={{ background: "none", border: `2px solid ${BORDER}`, borderRadius: "50%", width: 32, height: 32, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}>
+              <ChevronRight size={16} color={INK} />
+            </button>
+          </div>
+          <PrimaryButton onClick={() => setScreen("createAccount")} pulse>Create account</PrimaryButton>
+          <GhostButton onClick={() => setScreen("home")} style={{ marginTop: 10 }}>Log in</GhostButton>
+        </>
+      }>
+        <div
+          style={{ padding: "22px 20px 8px", touchAction: "pan-y", overflow: "hidden" }}
+          onTouchStart={handleSwipeStart}
+          onTouchEnd={handleSwipeEnd}
+          onMouseDown={handleSwipeStart}
+          onMouseUp={handleSwipeEnd}
+        >
+          <div style={{
+            transform: entering ? `translateX(${slideDir * 50}px)` : "translateX(0)",
+            transition: entering ? "none" : "transform 0.4s cubic-bezier(0.16,1,0.3,1)",
+          }}>
+            <div style={{ position: "relative", borderRadius: 20, height: 220, marginBottom: 22, overflow: "hidden", background: "radial-gradient(130% 130% at 25% 10%, #2c2c30 0%, #17171a 45%, #0c0c0d 100%)", boxShadow: "0 8px 22px rgba(0,0,0,0.18)" }}>
+              <div style={{ position: "absolute", width: 170, height: 170, borderRadius: "50%", border: "1px solid rgba(251,231,9,0.18)", top: "42%", left: "58%", transform: "translate(-50%,-50%)" }} />
+              <div style={{ position: "absolute", width: 120, height: 120, borderRadius: "50%", border: "1px solid rgba(251,231,9,0.3)", top: "42%", left: "58%", transform: "translate(-50%,-50%)" }} />
+              <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                <div style={{ width: 68, height: 68, borderRadius: "50%", background: "rgba(251,231,9,0.14)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                  {React.createElement(SLIDES[slide].icon, { size: 30, color: ACCENT })}
+                </div>
+              </div>
+              <div style={{ position: "absolute", bottom: 14, left: 14, background: CARD, borderRadius: 999, padding: "6px 14px", display: "flex", alignItems: "center", gap: 7 }}>
+                <span style={{ width: 6, height: 6, borderRadius: "50%", background: ACCENT, flexShrink: 0 }} />
+                <span style={{ fontSize: 11, fontWeight: 700, color: INK, whiteSpace: "nowrap" }}>{SLIDES[slide].badge}</span>
+              </div>
+            </div>
+            <h2 style={{ ...display, fontSize: 32, margin: "0 0 10px", color: INK, textAlign: "center" }}>{SLIDES[slide].title}</h2>
+            <div style={{ fontSize: 14, color: MUTED, fontWeight: 500, textAlign: "center", lineHeight: 1.6 }}>{SLIDES[slide].sub}</div>
+          </div>
+        </div>
+      </ScreenShell>
+    ),
+    createAccount: (
+      <ScreenShell footer={<GhostButton onClick={() => setScreen("home")} style={{ border: "none", color: MUTED, fontWeight: 600, textTransform: "none", letterSpacing: 0 }}>Already have an account? Log in</GhostButton>}>
+        <TopBar onBack={() => setScreen("valueProp")} />
+        <div style={{ padding: "10px 20px 8px" }}>
+          <h2 style={{ ...display, fontSize: 34, margin: "10px 0 26px", color: INK }}>Create your account</h2>
+          <SocialButton label="Continue with Apple" onClick={() => { setSignupMethod("apple"); setScreen("notifications"); }} />
+          <SocialButton label="Continue with Google" onClick={() => { setSignupMethod("google"); setScreen("notifications"); }} />
+          <SocialButton icon={<Mail size={18} />} label="Continue with email" onClick={() => setScreen("emailStep1")} filled />
+        </div>
+      </ScreenShell>
+    ),
+    emailStep1: (
+      <ScreenShell footer={<PrimaryButton onClick={validateEmailStep}>Next</PrimaryButton>}>
+        <TopBar onBack={() => setScreen("createAccount")} />
+        <div style={{ padding: "10px 20px 8px" }}>
+          <h2 style={{ ...display, fontSize: 34, margin: "10px 0 26px", color: INK }}>Create your account</h2>
+          <TextField label="Email" type="email" placeholder="you@email.com" value={account.email} onChange={(e) => setField("email", e.target.value)} error={errors.email} />
+          <TextField label="Password" type="password" placeholder="••••••••" value={account.password} onChange={(e) => setField("password", e.target.value)} error={errors.password} />
+        </div>
+      </ScreenShell>
+    ),
+    emailStep2: (
+      <ScreenShell footer={<PrimaryButton onClick={validateNameStep} pulse>Create account</PrimaryButton>}>
+        <TopBar onBack={() => setScreen("emailStep1")} />
+        <div style={{ padding: "10px 20px 8px" }}>
+          <h2 style={{ ...display, fontSize: 32, margin: "10px 0 24px", color: INK }}>Tell us about you</h2>
+          <TextField label="First name" placeholder="Alex" value={account.firstName} onChange={(e) => setField("firstName", e.target.value)} error={errors.firstName} />
+          <TextField label="Last name" placeholder="Rivera" value={account.lastName} onChange={(e) => setField("lastName", e.target.value)} error={errors.lastName} />
+          <TextField label="Birthday (optional)" type="date" value={account.birthday} onChange={(e) => setField("birthday", e.target.value)} />
+          <Select label="Gender (optional)" value={account.gender} onChange={(e) => setField("gender", e.target.value)} options={["Woman", "Man", "Non-binary", "Prefer not to say"]} />
+        </div>
+      </ScreenShell>
+    ),
+    notifications: (
+      <ScreenShell footer={<PrimaryButton onClick={() => setScreen("preSurvey")}>Continue</PrimaryButton>}>
+        <TopBar onBack={() => setScreen("emailStep2")} />
+        <div style={{ padding: "20px 20px 8px" }}>
+          <div style={{ background: CARD, border: `1px solid ${BORDER}`, borderRadius: 14, padding: 14, marginBottom: 28, boxShadow: "0 4px 14px rgba(0,0,0,0.06)" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
+              <div style={{ width: 20, height: 20, borderRadius: 5, background: INK, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                <span style={{ fontSize: 9, fontWeight: 700, color: ACCENT }}>TRX</span>
+              </div>
+              <div style={{ fontSize: 13, fontWeight: 700, color: INK }}>TRX</div>
+              <div style={{ fontSize: 12, color: MUTED, marginLeft: "auto" }}>now</div>
+            </div>
+            <div style={{ fontSize: 13, fontWeight: 700, color: INK, marginBottom: 2 }}>Upcoming workout</div>
+            <div style={{ fontSize: 13, color: MUTED, fontWeight: 500 }}>Your TRX Training workout starts in 5 min</div>
+          </div>
+          <div style={{ display: "flex", justifyContent: "center", marginBottom: 20 }}>
+            <div style={{ width: 56, height: 56, borderRadius: "50%", background: INK, display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <Bell size={24} color={ACCENT} />
+            </div>
+          </div>
+          <h2 style={{ ...display, fontSize: 28, margin: "0 0 12px", color: INK, textAlign: "center" }}>
+            {signupMethod === "email"
+              ? <>Welcome {account.firstName || "there"}, you're all set! Want notifications?</>
+              : <>Welcome, you're all set! Stay up to date</>}
+          </h2>
+          <div style={{ fontSize: 13, color: MUTED, fontWeight: 500, textAlign: "center", lineHeight: 1.6 }}>
+            Get important updates, class reminders, promotions, and payment confirmations when you <span style={{ color: INK, fontWeight: 700 }}>turn on notifications</span>.
+          </div>
+        </div>
+      </ScreenShell>
+    ),
+    preSurvey: (
+      <>
+        <ScreenShell footer={<PrimaryButton onClick={() => setScreen("level")} pulse>Get started</PrimaryButton>}>
+          <TopBar onBack={() => setScreen("notifications")} onSkip={() => setShowSkipConfirm(true)} />
+          <div style={{ padding: "10px 20px 8px" }}>
+            <div style={{ position: "relative", borderRadius: 14, height: 200, marginBottom: 24, overflow: "hidden", background: "radial-gradient(130% 130% at 30% 0%, #2c2c30 0%, #17171a 45%, #0c0c0d 100%)", boxShadow: "0 6px 18px rgba(0,0,0,0.16)" }}>
+              <div style={{ position: "absolute", width: 130, height: 130, borderRadius: "50%", border: "1px solid rgba(251,231,9,0.2)", top: "50%", left: "50%", transform: "translate(-50%,-50%)" }} />
+              <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                <div style={{ width: 56, height: 56, borderRadius: "50%", background: "rgba(251,231,9,0.12)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                  <Footprints size={26} color={ACCENT} />
+                </div>
+              </div>
+            </div>
+            <h2 style={{ ...display, fontSize: 30, margin: "0 0 12px", color: INK, textAlign: "center" }}>CUSTOMIZE YOUR TRX TRAINING EXPERIENCE</h2>
+            <div style={{ fontSize: 13, color: MUTED, fontWeight: 500, textAlign: "center", lineHeight: 1.6 }}>
+              Complete a <span style={{ color: INK, fontWeight: 700 }}>short quiz</span> for more accurate workout results and suggestions.
+            </div>
+          </div>
+        </ScreenShell>
+        {showSkipConfirm && (
+          <div style={{ position: "absolute", inset: 0, background: "rgba(12,12,13,0.6)", display: "flex", alignItems: "center", justifyContent: "center", padding: 24, zIndex: 50 }}>
+            <div style={{ position: "relative", background: CARD, borderRadius: 18, padding: "30px 22px 26px", textAlign: "center", width: "100%", boxShadow: "0 20px 44px rgba(0,0,0,0.28)" }}>
+              <button onClick={() => setShowSkipConfirm(false)} aria-label="Close" style={{ position: "absolute", top: 14, right: 14, background: "transparent", border: `2px solid ${BORDER}`, borderRadius: "50%", width: 28, height: 28, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}>
+                <X size={14} color={MUTED} />
+              </button>
+              <div style={{ width: 52, height: 52, borderRadius: "50%", background: INK, display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 18px" }}>
+                <AlertTriangle size={24} color={ACCENT} />
+              </div>
+              <div style={{ fontFamily: "'Poppins', sans-serif", fontWeight: 700, fontSize: 17, color: INK, marginBottom: 8 }}>
+                Skip the quiz?
+              </div>
+              <div style={{ fontSize: 13, fontWeight: 500, color: MUTED, lineHeight: 1.55, marginBottom: 22 }}>
+                A few quick answers help us personalize your training and get you to your goals faster.
+              </div>
+              <PrimaryButton onClick={() => { setShowSkipConfirm(false); setScreen("level"); }} style={{ marginBottom: 10, textTransform: "none", letterSpacing: 0, fontSize: 15 }}>
+                Take the quiz
+              </PrimaryButton>
+              <GhostButton onClick={() => { setShowSkipConfirm(false); setScreen("buy"); }} style={{ textTransform: "none", letterSpacing: 0, fontSize: 14 }}>
+                No thanks
+              </GhostButton>
+            </div>
+          </div>
+        )}
+      </>
+    ),
+    level: (
+      <ScreenShell footer={<PrimaryButton disabled={!answers.level} onClick={() => setScreen("frequency")}>Next</PrimaryButton>}>
+        <TopBar onBack={() => setScreen("preSurvey")} onSkip={() => setScreen("home")} />
+        <Dots step={0} />
+        <div style={{ padding: "10px 20px" }}>
+          {stepHeader(1)}
+          <h2 style={{ ...display, fontSize: 34, margin: "0 0 20px", color: INK }}>What's your fitness level?</h2>
+          {["Beginner", "Intermediate", "Advanced", "Expert"].map((o) => (
+            <OptionButton key={o} label={o} selected={answers.level === o} onClick={() => set("level", o)} />
+          ))}
+        </div>
+      </ScreenShell>
+    ),
+    frequency: (
+      <ScreenShell footer={<PrimaryButton disabled={!answers.frequency} onClick={() => setScreen("goal")}>Next</PrimaryButton>}>
+        <TopBar onBack={() => setScreen("level")} onSkip={() => setScreen("home")} />
+        <Dots step={1} />
+        <div style={{ padding: "10px 20px" }}>
+          {stepHeader(2)}
+          <h2 style={{ ...display, fontSize: 34, margin: "0 0 20px", color: INK }}>How often do you work out?</h2>
+          {["Rarely", "1 to 2 times per week", "3 to 4 times per week", "5+ times per week"].map((o) => (
+            <OptionButton key={o} label={o} selected={answers.frequency === o} onClick={() => set("frequency", o)} />
+          ))}
+        </div>
+      </ScreenShell>
+    ),
+    goal: (
+      <ScreenShell footer={<PrimaryButton disabled={!answers.goal} onClick={() => setScreen("equipment")}>Next</PrimaryButton>}>
+        <TopBar onBack={() => setScreen("frequency")} onSkip={() => setScreen("home")} />
+        <Dots step={2} />
+        <div style={{ padding: "10px 20px" }}>
+          {stepHeader(3)}
+          <h2 style={{ ...display, fontSize: 34, margin: "0 0 4px", color: INK }}>What's your primary goal?</h2>
+          <div style={{ fontSize: 13, color: MUTED, marginBottom: 16, fontWeight: 500 }}>This shapes your personal program.</div>
+          {[["strength", "Build strength"], ["weight", "Lose weight"], ["move", "Move better"], ["perf", "Improve performance"], ["other", "Other"]].map(([k, l]) => (
+            <OptionButton key={k} label={l} selected={answers.goal === k} onClick={() => set("goal", k)} />
+          ))}
+        </div>
+      </ScreenShell>
+    ),
+    equipment: (
+      <ScreenShell footer={<PrimaryButton disabled={!answers.equipment} onClick={() => setScreen("buy")} pulse>See my plan</PrimaryButton>}>
+        <TopBar onBack={() => setScreen("goal")} onSkip={() => setScreen("home")} />
+        <Dots step={3} />
+        <div style={{ padding: "10px 20px" }}>
+          {stepHeader(4)}
+          <h2 style={{ ...display, fontSize: 34, margin: "0 0 20px", color: INK }}>What TRX product do you use most?</h2>
+          {["Suspension straps", "Exercise bands", "Y-Bells", "Exercise balls", "Other", "None"].map((o) => (
+            <OptionButton key={o} label={o} selected={answers.equipment === o} onClick={() => set("equipment", o)} />
+          ))}
+        </div>
+      </ScreenShell>
+    ),
+    buy: (
+      <ScreenShell footer={
+        <>
+          <div style={{ fontSize: 12, color: MUTED, textAlign: "center", marginBottom: 10, fontWeight: 600 }}>No charge for 30 days.</div>
+          <PrimaryButton onClick={() => setScreen("confirm")} pulse>Start my free trial</PrimaryButton>
+        </>
+      }>
+        <div style={{ padding: "22px 20px 8px" }}>
+          {!flagSeen && (
+            <div style={{ background: INK, borderRadius: 4, padding: "10px 12px", fontSize: 11, color: PUNCH, marginBottom: 18, display: "flex", justifyContent: "space-between", gap: 8, fontWeight: 500 }}>
+              <span>Design note: earliest a paywall can sit before the aha moment — worth deciding on purpose.</span>
+              <button onClick={() => setFlagSeen(true)} style={{ background: "none", border: "none", color: PUNCH, cursor: "pointer", flexShrink: 0 }}><X size={14} /></button>
+            </div>
+          )}
+          <div style={{ fontSize: 12, color: MUTED, marginBottom: 2, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.08em" }}>Your plan, built for</div>
+          <h2 style={{ ...display, fontSize: 40, margin: "0 0 10px", color: INK }}>{goal}</h2>
+          <div style={{ fontSize: 13, color: MUTED, marginBottom: 22, fontWeight: 500 }}>Personalized programs. Every angle. No overwhelm.</div>
+          <div style={{ background: CARD, border: `2px solid ${BORDER}`, borderRadius: 4, padding: 16, marginBottom: 10 }}>
+            <div style={{ fontWeight: 700, fontSize: 15 }}>Monthly</div>
+            <div style={{ fontSize: 13, color: MUTED, fontWeight: 500 }}>$19.99 / mo</div>
+          </div>
+          <div style={{ background: INK, borderRadius: 4, padding: 16, marginBottom: 8, position: "relative" }}>
+            <div style={{ position: "absolute", top: -9, right: 14, background: PUNCH, color: INK, fontSize: 10, fontWeight: 700, padding: "3px 8px", borderRadius: 3, textTransform: "uppercase", letterSpacing: "0.05em" }}>Best value</div>
+            <div style={{ fontWeight: 700, fontSize: 15, color: "#fff" }}>Annual</div>
+            <div style={{ fontSize: 13, color: "#C9C8C3", fontWeight: 500 }}>$9.99 / mo, billed yearly</div>
+          </div>
+        </div>
+      </ScreenShell>
+    ),
+    confirm: (
+      <ScreenShell footer={
+        <>
+          <PrimaryButton onClick={() => setScreen("home")} style={{ marginBottom: 10 }} pulse>Start my personal program</PrimaryButton>
+          <GhostButton onClick={() => setScreen("home")}>Set up my equipment</GhostButton>
+        </>
+      }>
+        <div style={{ padding: "40px 24px", display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", minHeight: "100%", justifyContent: "center" }}>
+          <div style={{ width: 60, height: 60, borderRadius: "50%", background: ACCENT, display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 20 }}>
+            <Check size={30} color={INK} />
+          </div>
+          <h2 style={{ ...display, fontSize: 30, margin: "0 0 16px", color: INK }}>You're all set</h2>
+          <div style={{ fontSize: 13, color: MUTED, marginBottom: 8, lineHeight: 1.7, fontWeight: 500 }}>
+            Goal → <span style={{ color: INK, fontWeight: 700 }}>{goal}</span><br />Equipment → <span style={{ color: INK, fontWeight: 700 }}>{answers.equipment}</span>
+          </div>
+        </div>
+      </ScreenShell>
+    ),
+    home: (
+      <ScreenShell footerPad="10px 0 12px" footer={
+        <div style={{ display: "flex", justifyContent: "space-around", alignItems: "center" }}>
+          <Home size={18} color={INK} />
+          <Compass size={18} color={MUTED} />
+          <div style={{ width: 40, height: 40, borderRadius: "50%", background: ACCENT, display: "flex", alignItems: "center", justifyContent: "center", marginTop: -22, border: "3px solid #FCFBF8" }}>
+            <Dumbbell size={18} color={INK} />
+          </div>
+          <Radio size={18} color={MUTED} />
+          <TrendingUp size={18} color={MUTED} />
+        </div>
+      }>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "16px 18px 6px" }}>
+          <div style={{ ...display, fontSize: 20, color: INK }}>TRX</div>
+          <div style={{ fontSize: 11, background: ACCENT, color: INK, padding: "6px 12px", borderRadius: 3, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.04em" }}>Start free trial</div>
+        </div>
+        <div style={{ padding: "10px 18px 20px" }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
+            <div style={{ fontSize: 11, color: MUTED, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em" }}>Alex's personal program</div>
+            <div style={{ display: "flex", alignItems: "center", gap: 4, background: "#FFF6D2", padding: "3px 8px", borderRadius: 20 }}>
+              <Flame className="trx-flame" size={12} color={INK} />
+              <span style={{ fontSize: 11, fontWeight: 700, color: INK }}>2</span>
+            </div>
+          </div>
+          <div style={{ fontSize: 11, color: MUTED, marginBottom: 6, fontWeight: 600 }}>Next up</div>
+          <div onClick={() => setScreen("workoutDetail")} style={{ cursor: "pointer" }}>
+            <VidBlock h={120} label="Full body strength — 12 min" tall />
+            <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 8 }}>
+              <span style={{ fontSize: 13, color: INK, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.03em" }}>Start now →</span>
+            </div>
+          </div>
+          <div style={{ fontSize: 11, color: MUTED, margin: "22px 0 8px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em" }}>Get started</div>
+          <div style={{ display: "flex", gap: 8 }}>
+            <div style={{ flex: 1 }}><VidBlock h={70} label="Set up straps" /></div>
+            <div style={{ flex: 1 }}><VidBlock h={70} label="Quick workout" /></div>
+          </div>
+          <div style={{ fontSize: 11, color: MUTED, margin: "22px 0 8px", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em" }}>Recommended for Alex</div>
+          <div style={{ display: "flex", gap: 8 }}>
+            <div style={{ flex: 1 }}><VidBlock h={70} /></div>
+            <div style={{ flex: 1 }}><VidBlock h={70} /></div>
+          </div>
+        </div>
+      </ScreenShell>
+    ),
+    workoutDetail: (
+      <ScreenShell footer={<PrimaryButton onClick={() => setScreen("quickview")} pulse>Start workout</PrimaryButton>}>
+        <TopBar onBack={() => setScreen("home")} />
+        <div style={{ padding: "0 18px 20px" }}>
+          <h2 style={{ ...display, fontSize: 30, margin: "6px 0 2px", color: INK }}>Full body strength</h2>
+          <div style={{ fontSize: 12, color: MUTED, marginBottom: 18, fontWeight: 600 }}>12 min · Suspension straps</div>
+          <div style={{ fontSize: 11, color: MUTED, marginBottom: 8, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em" }}>Exercises (5)</div>
+          {["Squat", "Push-up", "Lunge", "Glute bridge", "Plank"].map((m) => (
+            <div key={m} style={{ display: "flex", alignItems: "center", gap: 12, padding: "9px 0", borderBottom: `1px solid ${BORDER}` }}>
+              <div style={{ width: 42, height: 34, borderRadius: 4, background: INK, display: "flex", alignItems: "center", justifyContent: "center" }}><Play size={10} color={ACCENT} fill={ACCENT} /></div>
+              <div style={{ fontSize: 14, fontWeight: 600 }}>{m}</div>
+            </div>
+          ))}
+        </div>
+      </ScreenShell>
+    ),
+    quickview: (
+      <ScreenShell footer={<PrimaryButton onClick={() => setScreen("completion")} pulse>Finish workout</PrimaryButton>}>
+        <div style={{ padding: "0 18px 20px" }}>
+          <TopBar onBack={() => setScreen("workoutDetail")} />
+          <div style={{ borderRadius: 6, overflow: "hidden", marginBottom: 14 }}>
+            <VidBlock h={230} label="0:38" tall />
+          </div>
+          <div style={{ display: "flex", gap: 16, marginBottom: 18, fontSize: 12, fontWeight: 700 }}>
+            <span style={{ color: INK }}>Side</span><span style={{ color: MUTED }}>45°</span><span style={{ color: MUTED }}>Front</span>
+          </div>
+          <div style={{ fontSize: 12, color: MUTED, fontWeight: 600 }}>Muscles worked — quads · glutes · hamstrings</div>
+        </div>
+      </ScreenShell>
+    ),
+    completion: (
+      <ScreenShell footer={
+        <>
+          <PrimaryButton onClick={() => setScreen("home")} style={{ marginBottom: 10 }} pulse>Continue your program</PrimaryButton>
+          <GhostButton onClick={() => setScreen("home")} style={{ marginBottom: 10 }}>Try something new</GhostButton>
+          <GhostButton onClick={() => setScreen("home")} style={{ border: `2px solid ${BORDER}`, color: MUTED }}>Back to home</GhostButton>
+        </>
+      }>
+        <div style={{ padding: "40px 24px", textAlign: "center" }}>
+          <Flame className="trx-flame" size={38} color={INK} style={{ marginBottom: 14 }} />
+          <h2 style={{ ...display, fontSize: 32, margin: "0 0 8px", color: INK }}>Nice work — complete</h2>
+          <div style={{ fontSize: 12, color: MUTED, marginBottom: 30, fontWeight: 600 }}>3 workouts this week · 2-day streak</div>
+          <div style={{ fontSize: 12, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em", color: MUTED }}>What's next?</div>
+        </div>
+      </ScreenShell>
+    ),
+  };
+
+  return (
+    <div style={{ minHeight: 640, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: 24, background: "#E9E7DE", fontFamily: "Inter, system-ui, sans-serif" }}>
+      <div style={{ width: 340, height: 660, borderRadius: 34, background: INK, padding: 10, position: "relative", boxShadow: "0 24px 60px rgba(0,0,0,0.28), 0 4px 12px rgba(0,0,0,0.15)" }}>
+        <div style={{ position: "absolute", top: 20, left: "50%", transform: "translateX(-50%)", width: 88, height: 22, background: INK, borderRadius: 14, zIndex: 10 }} />
+        <div key={screen} className="trx-screen" style={{ width: "100%", height: "100%", borderRadius: 26, background: BG, color: INK, overflow: "hidden", position: "relative", display: "flex", flexDirection: "column" }}>
+          <StatusBar />
+          <div style={{ flex: 1, minHeight: 0 }}>{screens[screen]}</div>
+        </div>
+      </div>
+      <div style={{ display: "flex", gap: 10, marginTop: 18 }}>
+        <button onClick={() => { setScreen("valueProp"); setSlide(0); setAutoPlay(true); setAnswers({ level: null, frequency: null, goal: null, equipment: null }); setAccount({ email: "", password: "", firstName: "", lastName: "", birthday: "", gender: "" }); setErrors({}); setShowSkipConfirm(false); setSignupMethod(null); }} style={{ fontSize: 12, color: MUTED, background: "none", border: `2px solid ${BORDER}`, borderRadius: 4, padding: "6px 12px", cursor: "pointer", fontWeight: 600 }}>Restart prototype</button>
+      </div>
+    </div>
+  );
+}
+
+
+createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
